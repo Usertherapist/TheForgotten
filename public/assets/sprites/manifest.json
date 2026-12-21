@@ -1,0 +1,58 @@
+{
+  "player": {
+    "cols": 10,
+    "frameW": 192,
+    "frameH": 152,
+    "rowCounts": [
+      7,
+      9,
+      10,
+      7,
+      7,
+      10,
+      7,
+      8
+    ]
+  },
+  "enemies": {
+    "hollow": {
+      "cols": 7,
+      "frameW": 160,
+      "frameH": 124,
+      "rowCounts": [
+        6,
+        7,
+        3,
+        6
+      ]
+    },
+    "guard": {
+      "cols": 8,
+      "frameW": 144,
+      "frameH": 128,
+      "rowCounts": [
+        8,
+        7,
+        8
+      ]
+    },
+    "bound": {
+      "cols": 9,
+      "frameW": 144,
+      "frameH": 144,
+      "rowCounts": [
+        9,
+        8
+      ]
+    },
+    "boss": {
+      "cols": 12,
+      "frameW": 272,
+      "frameH": 196,
+      "rowCounts": [
+        10,
+        12
+      ]
+    }
+  }
+}
