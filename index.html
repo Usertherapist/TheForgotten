@@ -4,9 +4,16 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#070a10" />
+    <meta name="theme-color" content="#06090f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="THE FORGOTTEN" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <title>THE FORGOTTEN</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,19 +29,26 @@
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
       html,
       body {
         width: 100%;
         height: 100%;
+        height: 100dvh;
         background-color: #06090f;
         overflow: hidden;
+        position: fixed;
+        inset: 0;
         font-family: 'Cinzel', Georgia, serif;
         touch-action: none;
+        overscroll-behavior: none;
       }
       #game-container {
-        width: 100vw;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -44,10 +58,73 @@
         image-rendering: pixelated;
         image-rendering: crisp-edges;
         display: block;
+        touch-action: none;
+      }
+      #rotate-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: radial-gradient(circle at center, #0e1a29 0%, #04070c 100%);
+        color: #d9eef5;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        gap: 16px;
+      }
+      #rotate-overlay .phone-icon {
+        width: 56px;
+        height: 92px;
+        border: 3px solid #52e6f0;
+        border-radius: 12px;
+        position: relative;
+        animation: rotatePhone 2s ease-in-out infinite;
+        box-shadow: 0 0 24px rgba(82, 230, 240, 0.35);
+      }
+      #rotate-overlay .phone-icon::after {
+        content: '';
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 16px;
+        height: 3px;
+        border-radius: 2px;
+        background: #52e6f0;
+      }
+      #rotate-overlay h2 {
+        font-size: 20px;
+        letter-spacing: 3px;
+        color: #7ef5ff;
+      }
+      #rotate-overlay p {
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        color: #9bb8c7;
+        max-width: 280px;
+        line-height: 1.6;
+      }
+      @keyframes rotatePhone {
+        0%, 20% { transform: rotate(0deg); }
+        55%, 80% { transform: rotate(-90deg); }
+        100% { transform: rotate(0deg); }
+      }
+      @media screen and (pointer: coarse) and (orientation: portrait) {
+        #rotate-overlay {
+          display: flex;
+        }
       }
     </style>
   </head>
   <body>
+    <div id="rotate-overlay">
+      <div class="phone-icon"></div>
+      <h2>THE FORGOTTEN</h2>
+      <p>لطفاً گوشی را به حالت افقی (Landscape) بچرخانید تا بازی تمام‌صفحه اجرا شود.</p>
+      <p style="font-size: 12px; opacity: 0.75;">Rotate your device horizontally to play</p>
+    </div>
     <div id="game-container"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

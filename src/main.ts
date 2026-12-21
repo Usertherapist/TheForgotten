@@ -14,13 +14,18 @@ const config: Phaser.Types.Core.GameConfig = {
   pixelArt: true,
   roundPixels: true,
   antialias: false,
+  powerPreference: 'high-performance',
+  fps: {
+    target: 60,
+    forceSetTimeOut: false,
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: {
     gamepad: true,
-    activePointers: 4,
+    activePointers: 5,
   },
   physics: {
     default: 'arcade',

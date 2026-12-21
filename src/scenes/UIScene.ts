@@ -30,6 +30,10 @@ export class UIScene extends Phaser.Scene {
   private deathModal: Phaser.GameObjects.Container | null = null;
   private victoryModal: Phaser.GameObjects.Container | null = null;
   private touchContainer: Phaser.GameObjects.Container | null = null;
+  private interactTouchBtn: Phaser.GameObjects.Image | null = null;
+  private dpadLeftBtn: Phaser.GameObjects.Image | null = null;
+  private dpadRightBtn: Phaser.GameObjects.Image | null = null;
+  private touchEnabled = false;
 
   constructor() {
     super('UIScene');
@@ -78,6 +82,23 @@ export class UIScene extends Phaser.Scene {
       .setDepth(12)
       .setInteractive({ useHandCursor: true });
     pauseBtn.on('pointerdown', () => this.togglePause());
+
+    // Quick touch-controls toggle button (helpful on tablets / desktop testing)
+    const padToggle = this.add
+      .text(width - 178, 34, '🎮', { fontSize: '20px' })
+      .setOrigin(0.5)
+      .setDepth(12)
+      .setAlpha(0.75)
+      .setInteractive({ useHandCursor: true });
+    padToggle.on('pointerdown', () => {
+      AudioSystem.playUiClick();
+      this.touchEnabled = !this.touchEnabled;
+      if (this.touchContainer) {
+        this.touchContainer.setVisible(this.touchEnabled);
+      } else if (this.touchEnabled) {
+        this.createTouchPad();
+      }
+    });
 
     // ---- Bottom Boss Health Bar ----
     this.bossContainer = this.add.container(width / 2, height - 64).setDepth(15).setVisible(false);
@@ -154,44 +175,129 @@ export class UIScene extends Phaser.Scene {
 
   private buildTouchControls(): void {
     const settings = SaveSystem.loadSettings();
-    const isTouch = this.sys.game.device.input.touch || window.innerWidth < 900;
+    const isTouch =
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0 ||
+      this.sys.game.device.input.touch ||
+      window.innerWidth <= 1024;
     const shouldShow =
       settings.showTouchControls === 'on' || (settings.showTouchControls === 'auto' && isTouch);
+    this.touchEnabled = shouldShow;
     if (!shouldShow) return;
+    this.createTouchPad();
+  }
+
+  private createTouchPad(): void {
+    if (this.touchContainer) {
+      this.touchContainer.setVisible(true);
+      return;
+    }
 
     const { width, height } = this.scale;
-    const c = this.add.container(0, 0).setDepth(30).setAlpha(0.76);
+    const c = this.add.container(0, 0).setDepth(35);
 
-    const bindBtn = (
+    // ---- Ergonomic Left Thumb-Slide D-Pad (Left & Right) ----
+    const dpadCenterX = 165;
+    const dpadY = height - 104;
+
+    const dpadBg = this.add
+      .rectangle(dpadCenterX, dpadY, 240, 118, 0x071019, 0.34)
+      .setStrokeStyle(2, 0x3b768c, 0.45);
+    c.add(dpadBg);
+
+    this.dpadLeftBtn = this.add.image(dpadCenterX - 62, dpadY, 'btn_left').setScale(0.96).setAlpha(0.85);
+    this.dpadRightBtn = this.add.image(dpadCenterX + 62, dpadY, 'btn_right').setScale(0.96).setAlpha(0.85);
+    c.add([this.dpadLeftBtn, this.dpadRightBtn]);
+
+    // Single wide touch zone so sliding thumb left <-> right works seamlessly!
+    const dpadZone = this.add
+      .zone(dpadCenterX, dpadY, 270, 150)
+      .setInteractive();
+    let dpadPointerId: number | null = null;
+
+    const updateDpadFromPointer = (pointer: Phaser.Input.Pointer) => {
+      const goLeft = pointer.x < dpadCenterX;
+      InputSystem.touch.left = goLeft;
+      InputSystem.touch.right = !goLeft;
+      this.dpadLeftBtn?.setTint(goLeft ? 0x7ef5ff : 0xffffff).setScale(goLeft ? 1.04 : 0.96);
+      this.dpadRightBtn?.setTint(!goLeft ? 0x7ef5ff : 0xffffff).setScale(!goLeft ? 1.04 : 0.96);
+    };
+
+    const releaseDpad = () => {
+      dpadPointerId = null;
+      InputSystem.touch.left = false;
+      InputSystem.touch.right = false;
+      this.dpadLeftBtn?.clearTint().setScale(0.96);
+      this.dpadRightBtn?.clearTint().setScale(0.96);
+    };
+
+    dpadZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      dpadPointerId = pointer.id;
+      updateDpadFromPointer(pointer);
+    });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (dpadPointerId !== null && pointer.id === dpadPointerId && pointer.isDown) {
+        updateDpadFromPointer(pointer);
+      }
+    });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (dpadPointerId !== null && pointer.id === dpadPointerId) {
+        releaseDpad();
+      }
+    });
+    c.add(dpadZone);
+
+    // ---- Right Action Cluster (Attack, Jump, Dash, Interact) ----
+    const bindActionBtn = (
       x: number,
       y: number,
       key: string,
       scale: number,
+      label: string,
       field: keyof typeof InputSystem.touch
     ) => {
-      const btn = this.add.image(x, y, key).setScale(scale).setInteractive();
-      btn.on('pointerdown', () => {
+      const ring = this.add
+        .circle(x, y, 48 * scale, 0x08131f, 0.42)
+        .setStrokeStyle(2, 0x458ea6, 0.55);
+      const btn = this.add.image(x, y, key).setScale(scale).setAlpha(0.9);
+      const lbl = this.add
+        .text(x, y + 42 * scale, label, {
+          fontFamily: 'Cinzel, serif',
+          fontSize: '11px',
+          color: '#b7dce8',
+          stroke: '#04070d',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5);
+
+      const zone = this.add.zone(x, y, 104 * scale, 104 * scale).setInteractive();
+      zone.on('pointerdown', () => {
         InputSystem.touch[field] = true;
-        btn.setTint(0x7ef5ff);
+        btn.setTint(0x7ef5ff).setScale(scale * 1.1);
+        ring.setStrokeStyle(2, 0x7ef5ff, 0.95);
       });
       const release = () => {
         InputSystem.touch[field] = false;
-        btn.clearTint();
+        btn.clearTint().setScale(scale);
+        ring.setStrokeStyle(2, 0x458ea6, 0.55);
       };
-      btn.on('pointerup', release);
-      btn.on('pointerout', release);
-      c.add(btn);
+      zone.on('pointerup', release);
+      zone.on('pointerout', release);
+      c.add([ring, btn, lbl, zone]);
+      return btn;
     };
 
-    // Left D-Pad
-    bindBtn(72, height - 74, 'btn_left', 0.72, 'left');
-    bindBtn(162, height - 74, 'btn_right', 0.72, 'right');
-
-    // Right Action Cluster
-    bindBtn(width - 74, height - 76, 'btn_attack', 0.78, 'attack');
-    bindBtn(width - 158, height - 64, 'btn_jump', 0.72, 'jump');
-    bindBtn(width - 74, height - 160, 'btn_dash', 0.68, 'dash');
-    bindBtn(width - 158, height - 152, 'btn_interact', 0.62, 'interact');
+    bindActionBtn(width - 96, height - 102, 'btn_attack', 1.0, 'ATK', 'attack');
+    bindActionBtn(width - 214, height - 86, 'btn_jump', 0.94, 'JUMP', 'jump');
+    bindActionBtn(width - 96, height - 214, 'btn_dash', 0.84, 'DASH', 'dash');
+    this.interactTouchBtn = bindActionBtn(
+      width - 214,
+      height - 202,
+      'btn_interact',
+      0.8,
+      'USE',
+      'interact'
+    );
 
     this.touchContainer = c;
   }
@@ -219,8 +325,10 @@ export class UIScene extends Phaser.Scene {
     if (state.interactPrompt) {
       this.promptContainer.setVisible(true);
       this.promptText.setText(state.interactPrompt);
+      this.interactTouchBtn?.setTint(0x6ff5ff);
     } else {
       this.promptContainer.setVisible(false);
+      this.interactTouchBtn?.clearTint();
     }
   }
 
