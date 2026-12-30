@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { AudioSystem } from '../systems/AudioSystem';
-import { SaveSystem } from '../systems/SaveSystem';
+import { PlayableSceneKey, SaveSystem } from '../systems/SaveSystem';
 
 interface MenuItem {
   label: string;
@@ -133,7 +133,7 @@ export class MainMenuScene extends Phaser.Scene {
           if (!hasSave) return;
           AudioSystem.playUiClick();
           const save = SaveSystem.load();
-          this.startGame(save.scene);
+          this.startGame(save.respawnScene);
         },
       },
       {
@@ -207,7 +207,7 @@ export class MainMenuScene extends Phaser.Scene {
 
     // Controls hint footer
     this.add
-      .text(cx, height - 24, 'MOVE: A/D or ARROWS   •   JUMP: SPACE / W   •   ATTACK: J / Z   •   DASH: K / SHIFT   •   INTERACT: E', {
+      .text(cx, height - 24, 'MOVE: A/D or ARROWS   •   JUMP: SPACE / W   •   ATTACK / DRAW: J / Z   •   SLIDE: K / SHIFT   •   SHRINE / PORTAL: E', {
         fontFamily: 'Crimson Text, Georgia, serif',
         fontSize: '13px',
         color: '#6e8c9c',
@@ -275,7 +275,7 @@ export class MainMenuScene extends Phaser.Scene {
     });
   }
 
-  private startGame(targetScene: 'VillageScene' | 'CastleScene'): void {
+  private startGame(targetScene: PlayableSceneKey): void {
     this.cameras.main.fadeOut(600, 4, 7, 12);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(targetScene);

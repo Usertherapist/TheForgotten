@@ -3,23 +3,24 @@ import { Player } from '../Player';
 import { BaseEnemy } from './BaseEnemy';
 
 /**
- * The Forsaken Guard: Rusted armored knight patrolling the Ancient Castle halls.
- * Durable, steady patrol, and heavy telegraphed blade/shield cleave.
+ * Forsaken Guard — Ordinary melee enemy (weaker than Golden Knight).
+ * Uses exclusively the new Forsaken Guard sprites (`fg_idle`, `fg_walk`, `fg_attack`, `fg_hit`, `fg_death`).
+ * Right-facing single source of truth; flipX when facing left.
  */
 export class ForsakenGuard extends BaseEnemy {
   private attackCooldown = 0;
   private attackTimer = 0;
   private hasDealtDamage = false;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, patrolRange = 160) {
-    super(scene, x, y, 'guard', 88, patrolRange);
-    this.contactDamage = 16;
-    this.setScale(0.84);
+  constructor(scene: Phaser.Scene, x: number, y: number, patrolRange = 95) {
+    super(scene, x, y, 'fg_idle', 75, patrolRange);
+    this.contactDamage = 14;
+    this.setScale(1.18);
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(54, 102);
-    body.setOffset(45, 22);
+    body.setSize(34, 58);
+    body.setOffset(31, 36);
     body.setCollideWorldBounds(true);
-    this.play('guard_walk');
+    this.play('fg_idle');
   }
 
   public stepAI(dt: number, player: Player): void {
@@ -27,8 +28,9 @@ export class ForsakenGuard extends BaseEnemy {
     const body = this.body as Phaser.Physics.Arcade.Body;
 
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
-    if (this.hurtTimer > 0) {
-      this.hurtTimer -= dt;
+    if (this.stunTimer > 0) {
+      this.stunTimer -= dt;
+      body.setVelocityX(body.velocity.x * 0.86);
       return;
     }
 
@@ -38,44 +40,55 @@ export class ForsakenGuard extends BaseEnemy {
 
     if (this.attackTimer > 0) {
       this.attackTimer -= dt;
-      body.setVelocityX(body.velocity.x * 0.85);
-      if (!this.hasDealtDamage && this.attackTimer < 0.28 && dist < 82 && dy < 60) {
+      body.setVelocityX(body.velocity.x * 0.84);
+      if (!this.hasDealtDamage && this.attackTimer < 0.42 && this.attackTimer > 0.16 && dist < 76 && dy < 58) {
         this.hasDealtDamage = true;
-        player.takeDamage(22, this.x);
+        player.takeDamage(18, this.x);
       }
       return;
     }
 
-    if (!player.isDead && dist < 310 && dy < 120) {
+    if (!player.isDead && dist < 240 && dy < 95) {
       this.facing = dx >= 0 ? 1 : -1;
       this.setFlipX(this.facing < 0);
 
-      if (dist < 76 && this.attackCooldown <= 0) {
-        this.attackTimer = 0.56;
-        this.attackCooldown = 1.3;
+      if (dist < 68 && this.attackCooldown <= 0) {
+        this.attackTimer = 0.72;
+        this.attackCooldown = 1.25;
         this.hasDealtDamage = false;
-        body.setVelocityX(this.facing * 140);
-        this.play('guard_attack', true);
+        body.setVelocityX(this.facing * 95);
+        this.play('fg_attack', true);
       } else {
-        body.setVelocityX(this.facing * 88);
-        this.playIfNot('guard_walk');
+        const nextX = this.x + this.facing * 8;
+        if (Math.abs(nextX - this.homeX) <= this.patrolRange + 35) {
+          body.setVelocityX(this.facing * 86);
+          this.playIfNot('fg_walk');
+        } else {
+          body.setVelocityX(0);
+          this.playIfNot('fg_idle');
+        }
       }
     } else {
-      if (this.x < this.homeX - this.patrolRange) this.facing = 1;
-      else if (this.x > this.homeX + this.patrolRange) this.facing = -1;
+      if (this.x <= this.homeX - this.patrolRange) this.facing = 1;
+      else if (this.x >= this.homeX + this.patrolRange) this.facing = -1;
       this.setFlipX(this.facing < 0);
-      body.setVelocityX(this.facing * 58);
-      this.playIfNot('guard_walk');
+      body.setVelocityX(this.facing * 52);
+      this.playIfNot('fg_walk');
     }
   }
 
+  protected onHitAnim(): void {
+    this.attackTimer = 0;
+    this.play('fg_hit', true);
+  }
+
   protected onDeathAnim(): void {
-    this.play('guard_death', true);
+    this.play('fg_death', true);
     this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       this.scene.tweens.add({
         targets: this,
         alpha: 0,
-        duration: 750,
+        duration: 600,
         onComplete: () => this.destroy(),
       });
     });

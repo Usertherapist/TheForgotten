@@ -1,25 +1,30 @@
+import { SwordState } from '../core/SimulationLoop';
+
 export interface GameSettings {
-  musicVolume: number; // 0..1
-  sfxVolume: number; // 0..1
-  pixelScale: number; // 1 | 2
+  musicVolume: number;
+  sfxVolume: number;
+  pixelScale: number;
   showTouchControls: 'auto' | 'on' | 'off';
 }
+
+export type PlayableSceneKey = 'ForestScene' | 'CastleScene' | 'BossArenaScene';
 
 export interface SaveData {
   version: number;
   timestamp: number;
-  scene: 'VillageScene' | 'CastleScene';
+  scene: PlayableSceneKey;
   checkpointId: string;
+  respawnScene: PlayableSceneKey;
   respawnX: number;
   respawnY: number;
   hp: number;
   maxHp: number;
-  collectedLore: string[];
+  swordState: SwordState;
   activatedShrines: string[];
   bossDefeated: boolean;
 }
 
-const SAVE_KEY = 'the_forgotten_save_v1';
+const SAVE_KEY = 'the_forgotten_save_v2';
 const SETTINGS_KEY = 'the_forgotten_settings_v1';
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -30,15 +35,16 @@ const DEFAULT_SETTINGS: GameSettings = {
 };
 
 export const DEFAULT_SAVE: SaveData = {
-  version: 1,
+  version: 2,
   timestamp: Date.now(),
-  scene: 'VillageScene',
-  checkpointId: 'village_start',
-  respawnX: 140,
-  respawnY: 420,
+  scene: 'ForestScene',
+  checkpointId: 'forest_entry',
+  respawnScene: 'ForestScene',
+  respawnX: 130,
+  respawnY: 740,
   hp: 100,
   maxHp: 100,
-  collectedLore: [],
+  swordState: 'sword_on_back',
   activatedShrines: [],
   bossDefeated: false,
 };
@@ -55,16 +61,25 @@ export class SaveSystem {
   public static load(): SaveData {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return { ...DEFAULT_SAVE, collectedLore: [], activatedShrines: [] };
+      if (!raw) return { ...DEFAULT_SAVE, activatedShrines: [] };
       const parsed = JSON.parse(raw) as Partial<SaveData>;
+      const validScenes: PlayableSceneKey[] = ['ForestScene', 'CastleScene', 'BossArenaScene'];
+      const scene = validScenes.includes(parsed.scene as PlayableSceneKey)
+        ? (parsed.scene as PlayableSceneKey)
+        : 'ForestScene';
+      const respawnScene = validScenes.includes(parsed.respawnScene as PlayableSceneKey)
+        ? (parsed.respawnScene as PlayableSceneKey)
+        : scene;
       return {
         ...DEFAULT_SAVE,
         ...parsed,
-        collectedLore: Array.isArray(parsed.collectedLore) ? parsed.collectedLore : [],
+        scene,
+        respawnScene,
+        swordState: parsed.swordState === 'sword_in_hand' ? 'sword_in_hand' : 'sword_on_back',
         activatedShrines: Array.isArray(parsed.activatedShrines) ? parsed.activatedShrines : [],
       };
     } catch {
-      return { ...DEFAULT_SAVE, collectedLore: [], activatedShrines: [] };
+      return { ...DEFAULT_SAVE, activatedShrines: [] };
     }
   }
 
@@ -73,7 +88,7 @@ export class SaveSystem {
       data.timestamp = Date.now();
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     } catch {
-      // Ignore storage quota errors in restricted environments
+      // ignore storage errors
     }
   }
 
@@ -81,7 +96,6 @@ export class SaveSystem {
     const fresh: SaveData = {
       ...DEFAULT_SAVE,
       timestamp: Date.now(),
-      collectedLore: [],
       activatedShrines: [],
     };
     this.save(fresh);

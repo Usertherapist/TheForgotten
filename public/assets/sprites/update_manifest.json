@@ -1,0 +1,188 @@
+{
+  "garshasp": {
+    "garshasp_back_idle": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_back_run": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_back_jump": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_back_slide": {
+      "frames": 6,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_back_hit": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_back_death": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_hand_idle": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_hand_run": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_hand_jump": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_hand_slide": {
+      "frames": 6,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_hand_hit": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_hand_death": {
+      "frames": 11,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_combo_1": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_combo_2": {
+      "frames": 9,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_draw": {
+      "frames": 17,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "garshasp_sheathe": {
+      "frames": 17,
+      "frameW": 96,
+      "frameH": 96
+    }
+  },
+  "warden": {
+    "warden_idle": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "warden_walk": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "warden_kick": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "warden_punch": {
+      "frames": 16,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "warden_death": {
+      "frames": 15,
+      "frameW": 96,
+      "frameH": 96
+    }
+  },
+  "enemies": {
+    "fg_idle": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "fg_walk": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "fg_attack": {
+      "frames": 12,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "fg_hit": {
+      "frames": 12,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "fg_death": {
+      "frames": 12,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "gk_idle": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "gk_walk": {
+      "frames": 8,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "gk_attack": {
+      "frames": 6,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "gk_hit": {
+      "frames": 4,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "gk_death": {
+      "frames": 12,
+      "frameW": 96,
+      "frameH": 96
+    },
+    "bound_idle": {
+      "frames": 6,
+      "frameW": 80,
+      "frameH": 80
+    },
+    "bound_move": {
+      "frames": 8,
+      "frameW": 80,
+      "frameH": 80
+    },
+    "bound_attack": {
+      "frames": 6,
+      "frameW": 80,
+      "frameH": 80
+    },
+    "bound_hit": {
+      "frames": 4,
+      "frameW": 80,
+      "frameH": 80
+    },
+    "bound_death": {
+      "frames": 8,
+      "frameW": 80,
+      "frameH": 80
+    }
+  }
+}

@@ -56,14 +56,15 @@ jobs:
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-android
-          name: THE FORGOTTEN — Android APK (v1.0.0)
+          tag_name: v2.0.0-android
+          name: THE FORGOTTEN — Android APK (v2.0.0 Major Update)
           body: |
-            ## THE FORGOTTEN — Android APK
-            - Optimized for **Android 7+ (tested for Samsung Galaxy A30 / Android 11)**
-            - Fullscreen Landscape (`sensorLandscape`) + Notch/Cutout support
-            - Ergonomic multi-touch gamepad controls (Thumb-Slide D-Pad, Attack, Jump, Dash, Interact)
-            - Custom dark-fantasy app icon
+            ## THE FORGOTTEN — v2.0.0 Major Update (Android APK)
+            - **3 New Prepared Visual + Geometric Maps:** The Overgrown Wilds (Forest), The Crownless Keep (Castle), The Sunken Forge (Boss Arena)
+            - **Garshasp Dual Sword States:** Sword on Back ↔ Sword in Hand, first attack draws sword (`Put_Sword_out`), alternating 2-hit sword attacks, Gothic Shrine prayer sheathing (`Put_Sword_in`), fast & long Slide mechanic
+            - **Redesigned Enemies & Boss:** Forsaken Guard, Golden Knight (stronger), The Bound (retained turquoise halo ranged attack), and stun-immune **Iron Warden** boss with slide-underneath recovery loop (The Hollow & old Lore removed)
+            - **Fixed Reactive Health Bars** for both Garshasp and Iron Warden + minimalist **YOU ARE FORGOTTEN** Soulslike death screen with 20 randomized messages & full world reset
+            - Optimized for **Samsung Galaxy A30 (Android 11)** fullscreen landscape + ergonomic multi-touch controls
           files: release-out/TheForgotten-Android.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

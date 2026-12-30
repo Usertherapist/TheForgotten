@@ -1,7 +1,7 @@
 /**
  * Zarvan-inspired Fixed-Timestep Simulation Core
  * Decouples deterministic gameplay simulation (60Hz) from variable display refresh rates,
- * with built-in hit-stop freeze frames and lightweight pub-sub event bus.
+ * with built-in hit-stop freeze frames.
  */
 
 export const FIXED_DT = 1 / 60;
@@ -25,10 +25,6 @@ export class FixedStepSimulation {
     return this.tickCount;
   }
 
-  /**
-   * Advances simulation in fixed 1/60s steps.
-   * Returns alpha interpolation factor [0..1].
-   */
   public advance(deltaMs: number, stepFn: (dt: number, tick: number) => void): number {
     const clamped = Math.min(deltaMs, MAX_ACCUM_MS);
     if (this.hitStopTimer > 0) {
@@ -53,25 +49,17 @@ export class FixedStepSimulation {
   }
 }
 
-export interface LoreEntry {
-  id: string;
-  title: string;
-  subtitle: string;
-  icon: string;
-  body: string;
-}
+export type SwordState = 'sword_on_back' | 'sword_in_hand';
 
 export interface GameHUDState {
   hp: number;
   maxHp: number;
   stamina: number;
   maxStamina: number;
+  swordState: SwordState;
   areaName: string;
-  loreCount: number;
-  totalLore: number;
   bossName?: string;
   bossHp?: number;
   bossMaxHp?: number;
-  bossPhase?: number;
   interactPrompt?: string;
 }

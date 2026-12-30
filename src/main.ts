@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
+import { BossArenaScene } from './scenes/BossArenaScene';
 import { CastleScene } from './scenes/CastleScene';
+import { ForestScene } from './scenes/ForestScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { UIScene } from './scenes/UIScene';
-import { VillageScene } from './scenes/VillageScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -30,11 +31,11 @@ const config: Phaser.Types.Core.GameConfig = {
   physics: {
     default: 'arcade',
     arcade: {
-      gravity: { x: 0, y: 1280 },
+      gravity: { x: 0, y: 1350 },
       debug: false,
     },
   },
-  scene: [BootScene, MainMenuScene, VillageScene, CastleScene, UIScene],
+  scene: [BootScene, MainMenuScene, ForestScene, CastleScene, BossArenaScene, UIScene],
 };
 
 new Phaser.Game(config);

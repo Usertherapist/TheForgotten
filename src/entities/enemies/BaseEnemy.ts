@@ -6,10 +6,11 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
   public readonly uid: string;
   public hp: number;
   public maxHp: number;
-  public contactDamage = 12;
+  public contactDamage = 14;
   public isDead = false;
-  protected facing = -1;
-  protected hurtTimer = 0;
+  public stunImmune = false;
+  protected facing = 1; // 1 right (original sprite), -1 left (flipX)
+  protected stunTimer = 0;
   protected homeX: number;
   protected patrolRange: number;
 
@@ -19,7 +20,7 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
     y: number,
     texture: string,
     maxHp: number,
-    patrolRange = 140
+    patrolRange = 110
   ) {
     super(scene, x, y, texture, 0);
     this.uid = `${texture}_${Math.round(x)}_${Math.round(y)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -39,31 +40,23 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
     if (this.isDead) return false;
 
     this.hp = Math.max(0, this.hp - damage);
-    this.hurtTimer = heavy ? 0.24 : 0.16;
-
-    const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setVelocityX(knockbackX);
-    if (body.allowGravity) {
-      body.setVelocityY(-110);
-    }
-
     AudioSystem.playHit(heavy);
+
     this.setTintFill(0xffffff);
-    this.scene.time.delayedCall(90, () => {
+    this.scene.time.delayedCall(80, () => {
       if (this.active) this.clearTint();
     });
 
-    // Hit spark VFX
     const spark = this.scene.add
-      .image(this.x, this.y - 12, 'hit_spark')
-      .setScale(heavy ? 0.65 : 0.45)
+      .image(this.x, this.y - 10, 'hit_spark')
+      .setScale(heavy ? 0.55 : 0.4)
       .setDepth(26)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.scene.tweens.add({
       targets: spark,
-      scale: heavy ? 1.15 : 0.82,
+      scale: heavy ? 0.95 : 0.72,
       alpha: 0,
-      duration: 210,
+      duration: 180,
       onComplete: () => spark.destroy(),
     });
 
@@ -71,7 +64,19 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
       this.die();
       return true;
     }
+
+    // Apply brief stun + hit animation ONLY for ordinary enemies (Iron Warden is stun-immune!)
+    if (!this.stunImmune) {
+      this.stunTimer = heavy ? 0.24 : 0.18;
+      const body = this.body as Phaser.Physics.Arcade.Body;
+      body.setVelocityX(knockbackX * 0.7);
+      this.onHitAnim();
+    }
     return false;
+  }
+
+  protected onHitAnim(): void {
+    // Subclasses trigger their supplied Hit animation
   }
 
   protected die(): void {

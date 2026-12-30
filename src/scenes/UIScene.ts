@@ -1,22 +1,54 @@
 import Phaser from 'phaser';
-import { GameHUDState, LoreEntry } from '../core/SimulationLoop';
+import { GameHUDState } from '../core/SimulationLoop';
 import { AudioSystem } from '../systems/AudioSystem';
 import { InputSystem } from '../systems/InputSystem';
 import { SaveSystem } from '../systems/SaveSystem';
 
+const DEATH_MESSAGES = [
+  'Maybe skill issue.',
+  'Really?',
+  'That was embarrassing.',
+  'You had one job.',
+  'Not your finest moment.',
+  'Impressive. In the wrong way.',
+  'The sword was not the problem.',
+  'Try remembering how to dodge.',
+  'Even the dead are disappointed.',
+  'Was that intentional?',
+  'So much for destiny.',
+  'Back to the beginning.',
+  'The enemy barely noticed.',
+  'Another glorious failure.',
+  'Perhaps try again.',
+  'That went well... not.',
+  'The shrine remembers.',
+  'Better luck next time.',
+  'You call that fighting?',
+  'A legendary failure.',
+];
+
 export class UIScene extends Phaser.Scene {
-  private activeGameSceneKey = 'VillageScene';
+  private activeGameSceneKey = 'ForestScene';
+  private lastDeathMsgIdx = -1;
 
-  // HUD elements
+  // Dynamic Player Health & Stamina Bars (NEVER static!)
+  private hpBarBg!: Phaser.GameObjects.Rectangle;
+  private hpTrail!: Phaser.GameObjects.Rectangle;
   private hpFill!: Phaser.GameObjects.Rectangle;
+  private hpText!: Phaser.GameObjects.Text;
   private staminaFill!: Phaser.GameObjects.Rectangle;
-  private loreText!: Phaser.GameObjects.Text;
+  private swordBadge!: Phaser.GameObjects.Text;
   private areaSmallText!: Phaser.GameObjects.Text;
+  private readonly hpMaxWidth = 236;
+  private readonly stMaxWidth = 176;
 
-  // Boss bar
+  // Dynamic Boss Health Bar (NEVER static!)
   private bossContainer!: Phaser.GameObjects.Container;
+  private bossTrail!: Phaser.GameObjects.Rectangle;
   private bossFill!: Phaser.GameObjects.Rectangle;
   private bossNameText!: Phaser.GameObjects.Text;
+  private bossHpText!: Phaser.GameObjects.Text;
+  private readonly bossMaxWidth = 520;
 
   // Prompt & Area banner
   private promptContainer!: Phaser.GameObjects.Container;
@@ -24,8 +56,7 @@ export class UIScene extends Phaser.Scene {
   private bannerText!: Phaser.GameObjects.Text;
   private bannerLine!: Phaser.GameObjects.Rectangle;
 
-  // Overlays
-  private loreModal: Phaser.GameObjects.Container | null = null;
+  // Overlays & Touch Pad
   private pauseModal: Phaser.GameObjects.Container | null = null;
   private deathModal: Phaser.GameObjects.Container | null = null;
   private victoryModal: Phaser.GameObjects.Container | null = null;
@@ -46,36 +77,75 @@ export class UIScene extends Phaser.Scene {
   public create(): void {
     const { width, height } = this.scale;
 
-    // ---- Top-Left Player HUD ----
-    // Fill bars positioned precisely inside player_hp_frame.png
-    this.hpFill = this.add.rectangle(64, 41, 178, 9, 0xc42838).setOrigin(0, 0.5).setDepth(10);
-    this.staminaFill = this.add.rectangle(64, 57, 118, 7, 0x3ad6e8).setOrigin(0, 0.5).setDepth(10);
-    this.add.image(16, 12, 'player_hp_frame').setOrigin(0, 0).setScale(0.56).setDepth(11);
+    // ---- Top-Left Dynamic Player Health & Stamina HUD ----
+    const hudPanel = this.add
+      .rectangle(22, 18, 294, 62, 0x070d14, 0.82)
+      .setOrigin(0, 0)
+      .setStrokeStyle(1.5, 0x3b5868)
+      .setDepth(9);
+    void hudPanel;
+
+    this.add.image(44, 41, 'icon_heart').setScale(0.38).setDepth(12);
+
+    // Health bar track + smooth damage trail + live crimson fill
+    this.hpBarBg = this.add
+      .rectangle(66, 36, this.hpMaxWidth, 14, 0x1a0c10)
+      .setOrigin(0, 0.5)
+      .setStrokeStyle(1, 0x5c2b33)
+      .setDepth(10);
+    this.hpTrail = this.add
+      .rectangle(66, 36, this.hpMaxWidth, 12, 0xe8a060)
+      .setOrigin(0, 0.5)
+      .setDepth(11);
+    this.hpFill = this.add
+      .rectangle(66, 36, this.hpMaxWidth, 12, 0xc92a3a)
+      .setOrigin(0, 0.5)
+      .setDepth(12);
+    this.hpText = this.add
+      .text(66 + this.hpMaxWidth - 4, 36, '100 / 100', {
+        fontFamily: 'Cinzel, serif',
+        fontSize: '10px',
+        color: '#f5e4e6',
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(13);
+
+    // Stamina / Slide bar
+    this.add
+      .rectangle(66, 57, this.stMaxWidth, 8, 0x0d1b24)
+      .setOrigin(0, 0.5)
+      .setStrokeStyle(1, 0x264c5c)
+      .setDepth(10);
+    this.staminaFill = this.add
+      .rectangle(66, 57, this.stMaxWidth, 6, 0x45d8e8)
+      .setOrigin(0, 0.5)
+      .setDepth(12);
+
+    // Sword stance indicator
+    this.swordBadge = this.add
+      .text(250, 57, 'SHEATHED', {
+        fontFamily: 'Cinzel, serif',
+        fontSize: '9px',
+        color: '#88b8c9',
+        letterSpacing: 1,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(12);
 
     this.areaSmallText = this.add
-      .text(24, 92, 'FORGOTTEN VILLAGE', {
+      .text(24, 90, 'THE OVERGROWN WILDS', {
         fontFamily: 'Cinzel, serif',
         fontSize: '12px',
-        color: '#88b5c7',
+        color: '#9bbcc9',
         letterSpacing: 3,
         stroke: '#05080f',
         strokeThickness: 3,
       })
       .setDepth(12);
 
-    // Top-Right Lore Counter + Pause button
-    this.add.image(width - 134, 34, 'icon_scroll').setScale(0.32).setDepth(12);
-    this.loreText = this.add
-      .text(width - 110, 34, '0 / 4', {
-        fontFamily: 'Cinzel, serif',
-        fontSize: '16px',
-        color: '#d8ecf5',
-        stroke: '#05080f',
-        strokeThickness: 3,
-      })
-      .setOrigin(0, 0.5)
-      .setDepth(12);
-
+    // Top-Right Pause & Touchpad Toggle (no lore counter!)
     const pauseBtn = this.add
       .image(width - 36, 34, 'btn_pause')
       .setScale(0.45)
@@ -83,9 +153,8 @@ export class UIScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     pauseBtn.on('pointerdown', () => this.togglePause());
 
-    // Quick touch-controls toggle button (helpful on tablets / desktop testing)
     const padToggle = this.add
-      .text(width - 178, 34, '🎮', { fontSize: '20px' })
+      .text(width - 88, 34, '🎮', { fontSize: '20px' })
       .setOrigin(0.5)
       .setDepth(12)
       .setAlpha(0.75)
@@ -100,32 +169,58 @@ export class UIScene extends Phaser.Scene {
       }
     });
 
-    // ---- Bottom Boss Health Bar ----
-    this.bossContainer = this.add.container(width / 2, height - 64).setDepth(15).setVisible(false);
-    this.bossFill = this.add.rectangle(-212, 3, 424, 15, 0xc22737).setOrigin(0, 0.5);
-    const bossFrame = this.add.image(0, 0, 'boss_hp_frame').setScale(0.68);
+    // ---- Bottom Dynamic Boss Health Bar (IRON WARDEN) ----
+    this.bossContainer = this.add.container(width / 2, height - 56).setDepth(15).setVisible(false);
+    const bossBg = this.add
+      .rectangle(0, 4, this.bossMaxWidth + 12, 22, 0x090c12, 0.9)
+      .setStrokeStyle(2, 0x73353e);
+    const bossTrack = this.add
+      .rectangle(-this.bossMaxWidth / 2, 4, this.bossMaxWidth, 14, 0x1d0b0e)
+      .setOrigin(0, 0.5);
+    this.bossTrail = this.add
+      .rectangle(-this.bossMaxWidth / 2, 4, this.bossMaxWidth, 14, 0xe8a45c)
+      .setOrigin(0, 0.5);
+    this.bossFill = this.add
+      .rectangle(-this.bossMaxWidth / 2, 4, this.bossMaxWidth, 14, 0xb82434)
+      .setOrigin(0, 0.5);
     this.bossNameText = this.add
-      .text(0, -34, 'THE SPEAR WARDEN — SIR MALAKOR', {
+      .text(0, -22, 'IRON WARDEN', {
         fontFamily: 'Cinzel, serif',
-        fontSize: '16px',
-        color: '#e2f4fa',
-        letterSpacing: 4,
+        fontSize: '18px',
+        color: '#e8d8d2',
+        letterSpacing: 6,
         stroke: '#04070d',
         strokeThickness: 4,
       })
       .setOrigin(0.5);
-    this.bossContainer.add([this.bossFill, bossFrame, this.bossNameText]);
+    this.bossHpText = this.add
+      .text(this.bossMaxWidth / 2 - 6, 4, '420 / 420', {
+        fontFamily: 'Cinzel, serif',
+        fontSize: '10px',
+        color: '#f2e4e4',
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(1, 0.5);
+    this.bossContainer.add([
+      bossBg,
+      bossTrack,
+      this.bossTrail,
+      this.bossFill,
+      this.bossNameText,
+      this.bossHpText,
+    ]);
 
     // ---- Interact Prompt Pill ----
-    this.promptContainer = this.add.container(width / 2, height - 116).setDepth(14).setVisible(false);
+    this.promptContainer = this.add.container(width / 2, height - 114).setDepth(14).setVisible(false);
     const promptBg = this.add
-      .rectangle(0, 0, 260, 32, 0x09131e, 0.86)
-      .setStrokeStyle(1, 0x4de1e8);
+      .rectangle(0, 0, 290, 32, 0x09131e, 0.88)
+      .setStrokeStyle(1, 0xd4a65a);
     this.promptText = this.add
       .text(0, 0, '[E] INTERACT', {
         fontFamily: 'Cinzel, serif',
         fontSize: '13px',
-        color: '#7ef5ff',
+        color: '#f5d99d',
         letterSpacing: 2,
       })
       .setOrigin(0.5);
@@ -133,10 +228,10 @@ export class UIScene extends Phaser.Scene {
 
     // ---- Area Transition Banner ----
     this.bannerText = this.add
-      .text(width / 2, height * 0.24, '', {
+      .text(width / 2, height * 0.22, '', {
         fontFamily: 'Cinzel, serif',
         fontSize: '34px',
-        color: '#e5f5fa',
+        color: '#e5f0f2',
         letterSpacing: 10,
         stroke: '#04070c',
         strokeThickness: 6,
@@ -145,17 +240,15 @@ export class UIScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(20);
     this.bannerLine = this.add
-      .rectangle(width / 2, height * 0.24 + 28, 280, 2, 0x4de1e8)
+      .rectangle(width / 2, height * 0.22 + 28, 280, 2, 0xc9a05c)
       .setAlpha(0)
       .setDepth(20);
 
-    // ---- Responsive Mobile Touch Controls ----
     this.buildTouchControls();
 
-    // ---- Global Events from Game Scenes ----
+    // ---- Global Events ----
     this.game.events.on('hud:update', this.onHudUpdate, this);
     this.game.events.on('ui:areaBanner', this.showAreaBanner, this);
-    this.game.events.on('ui:lore', this.showLoreOverlay, this);
     this.game.events.on('ui:pauseToggle', this.togglePause, this);
     this.game.events.on('ui:death', this.showDeathScreen, this);
     this.game.events.on('ui:victory', this.showVictoryCredits, this);
@@ -166,7 +259,6 @@ export class UIScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off('hud:update', this.onHudUpdate, this);
       this.game.events.off('ui:areaBanner', this.showAreaBanner, this);
-      this.game.events.off('ui:lore', this.showLoreOverlay, this);
       this.game.events.off('ui:pauseToggle', this.togglePause, this);
       this.game.events.off('ui:death', this.showDeathScreen, this);
       this.game.events.off('ui:victory', this.showVictoryCredits, this);
@@ -196,7 +288,6 @@ export class UIScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const c = this.add.container(0, 0).setDepth(35);
 
-    // ---- Ergonomic Left Thumb-Slide D-Pad (Left & Right) ----
     const dpadCenterX = 165;
     const dpadY = height - 104;
 
@@ -209,13 +300,10 @@ export class UIScene extends Phaser.Scene {
     this.dpadRightBtn = this.add.image(dpadCenterX + 62, dpadY, 'btn_right').setScale(0.96).setAlpha(0.85);
     c.add([this.dpadLeftBtn, this.dpadRightBtn]);
 
-    // Single wide touch zone so sliding thumb left <-> right works seamlessly!
-    const dpadZone = this.add
-      .zone(dpadCenterX, dpadY, 270, 150)
-      .setInteractive();
+    const dpadZone = this.add.zone(dpadCenterX, dpadY, 270, 150).setInteractive();
     let dpadPointerId: number | null = null;
 
-    const updateDpadFromPointer = (pointer: Phaser.Input.Pointer) => {
+    const updateDpad = (pointer: Phaser.Input.Pointer) => {
       const goLeft = pointer.x < dpadCenterX;
       InputSystem.touch.left = goLeft;
       InputSystem.touch.right = !goLeft;
@@ -233,11 +321,11 @@ export class UIScene extends Phaser.Scene {
 
     dpadZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       dpadPointerId = pointer.id;
-      updateDpadFromPointer(pointer);
+      updateDpad(pointer);
     });
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (dpadPointerId !== null && pointer.id === dpadPointerId && pointer.isDown) {
-        updateDpadFromPointer(pointer);
+        updateDpad(pointer);
       }
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
@@ -247,7 +335,6 @@ export class UIScene extends Phaser.Scene {
     });
     c.add(dpadZone);
 
-    // ---- Right Action Cluster (Attack, Jump, Dash, Interact) ----
     const bindActionBtn = (
       x: number,
       y: number,
@@ -289,7 +376,7 @@ export class UIScene extends Phaser.Scene {
 
     bindActionBtn(width - 96, height - 102, 'btn_attack', 1.0, 'ATK', 'attack');
     bindActionBtn(width - 214, height - 86, 'btn_jump', 0.94, 'JUMP', 'jump');
-    bindActionBtn(width - 96, height - 214, 'btn_dash', 0.84, 'DASH', 'dash');
+    bindActionBtn(width - 96, height - 214, 'btn_dash', 0.84, 'SLIDE', 'dash');
     this.interactTouchBtn = bindActionBtn(
       width - 214,
       height - 202,
@@ -303,21 +390,55 @@ export class UIScene extends Phaser.Scene {
   }
 
   private onHudUpdate(state: GameHUDState): void {
-    const hpRatio = Phaser.Math.Clamp(state.hp / Math.max(1, state.maxHp), 0, 1);
+    // ---- LIVE PLAYER HEALTH BAR UPDATE ----
+    const hp = Math.max(0, Math.round(state.hp));
+    const maxHp = Math.max(1, Math.round(state.maxHp));
+    const hpRatio = Phaser.Math.Clamp(hp / maxHp, 0, 1);
+    const targetHpW = this.hpMaxWidth * hpRatio;
+
+    this.hpFill.setDisplaySize(targetHpW, 12);
+    this.hpFill.setVisible(hp > 0);
+    // Smoothly catch up yellow damage trail
+    if (this.hpTrail.displayWidth > targetHpW) {
+      this.hpTrail.setDisplaySize(
+        Math.max(targetHpW, this.hpTrail.displayWidth - 2.4),
+        12
+      );
+    } else {
+      this.hpTrail.setDisplaySize(targetHpW, 12);
+    }
+    this.hpTrail.setVisible(this.hpTrail.displayWidth > 0.5);
+    this.hpText.setText(`${hp} / ${maxHp}`);
+
+    // Stamina bar
     const stRatio = Phaser.Math.Clamp(state.stamina / Math.max(1, state.maxStamina), 0, 1);
-    this.hpFill.width = 178 * hpRatio;
-    this.staminaFill.width = 118 * stRatio;
-    this.loreText.setText(`${state.loreCount} / ${state.totalLore}`);
+    this.staminaFill.setDisplaySize(this.stMaxWidth * stRatio, 6);
+
+    // Sword stance badge
+    this.swordBadge.setText(state.swordState === 'sword_in_hand' ? 'DRAWN' : 'SHEATHED');
+    this.swordBadge.setColor(state.swordState === 'sword_in_hand' ? '#f0c674' : '#88b8c9');
     this.areaSmallText.setText(state.areaName.toUpperCase());
 
+    // ---- LIVE BOSS HEALTH BAR UPDATE ----
     if (state.bossName && state.bossMaxHp && state.bossHp !== undefined && state.bossHp > 0) {
       this.bossContainer.setVisible(true);
-      const bRatio = Phaser.Math.Clamp(state.bossHp / state.bossMaxHp, 0, 1);
-      this.bossFill.width = 424 * bRatio;
-      this.bossFill.setFillStyle(state.bossPhase === 2 ? 0x38d8f0 : 0xc22737);
-      this.bossNameText.setText(
-        state.bossPhase === 2 ? `${state.bossName} — AWAKENED` : state.bossName
-      );
+      const bHp = Math.max(0, Math.round(state.bossHp));
+      const bMax = Math.max(1, Math.round(state.bossMaxHp));
+      const bRatio = Phaser.Math.Clamp(bHp / bMax, 0, 1);
+      const targetBossW = this.bossMaxWidth * bRatio;
+
+      this.bossFill.setDisplaySize(targetBossW, 14);
+      this.bossFill.setVisible(bHp > 0);
+      if (this.bossTrail.displayWidth > targetBossW) {
+        this.bossTrail.setDisplaySize(
+          Math.max(targetBossW, this.bossTrail.displayWidth - 3.2),
+          14
+        );
+      } else {
+        this.bossTrail.setDisplaySize(targetBossW, 14);
+      }
+      this.bossNameText.setText(state.bossName);
+      this.bossHpText.setText(`${bHp} / ${bMax}`);
     } else {
       this.bossContainer.setVisible(false);
     }
@@ -325,7 +446,7 @@ export class UIScene extends Phaser.Scene {
     if (state.interactPrompt) {
       this.promptContainer.setVisible(true);
       this.promptText.setText(state.interactPrompt);
-      this.interactTouchBtn?.setTint(0x6ff5ff);
+      this.interactTouchBtn?.setTint(0xf5d99d);
     } else {
       this.promptContainer.setVisible(false);
       this.interactTouchBtn?.clearTint();
@@ -339,83 +460,15 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({
       targets: [this.bannerText, this.bannerLine],
       alpha: 1,
-      duration: 650,
-      hold: 1800,
+      duration: 600,
+      hold: 1650,
       yoyo: true,
       ease: 'Sine.easeInOut',
     });
   }
 
-  private showLoreOverlay(entry: LoreEntry): void {
-    if (this.loreModal) return;
-    this.scene.pause(this.activeGameSceneKey);
-    AudioSystem.playLorePickup();
-
-    const { width, height } = this.scale;
-    const cx = width / 2;
-    const cy = height / 2;
-
-    const c = this.add.container(0, 0).setDepth(45);
-    const dim = this.add.rectangle(cx, cy, width, height, 0x02050b, 0.82).setInteractive();
-    const panel = this.add.rectangle(cx, cy, 580, 390, 0x0b121c, 0.96).setStrokeStyle(2, 0x489eb3);
-    const icon = this.add.image(cx, cy - 138, entry.icon).setScale(0.65);
-
-    const title = this.add
-      .text(cx, cy - 82, entry.title.toUpperCase(), {
-        fontFamily: 'Cinzel, serif',
-        fontSize: '22px',
-        color: '#7ef3ff',
-        letterSpacing: 3,
-      })
-      .setOrigin(0.5);
-
-    const sub = this.add
-      .text(cx, cy - 54, entry.subtitle, {
-        fontFamily: 'Crimson Text, Georgia, serif',
-        fontStyle: 'italic',
-        fontSize: '15px',
-        color: '#88a9ba',
-      })
-      .setOrigin(0.5);
-
-    const body = this.add
-      .text(cx, cy + 36, entry.body, {
-        fontFamily: 'Crimson Text, Georgia, serif',
-        fontSize: '17px',
-        color: '#d9e8f0',
-        align: 'center',
-        wordWrap: { width: 500 },
-        lineSpacing: 6,
-      })
-      .setOrigin(0.5);
-
-    const close = this.add
-      .text(cx, cy + 162, '[ CLICK OR PRESS E / ESC TO CONTINUE ]', {
-        fontFamily: 'Cinzel, serif',
-        fontSize: '13px',
-        color: '#5de5f5',
-        letterSpacing: 2,
-      })
-      .setOrigin(0.5);
-
-    const dismiss = () => {
-      AudioSystem.playUiClick();
-      c.destroy(true);
-      this.loreModal = null;
-      this.scene.resume(this.activeGameSceneKey);
-    };
-
-    dim.once('pointerdown', dismiss);
-    this.input.keyboard?.once('keydown-E', dismiss);
-    this.input.keyboard?.once('keydown-ESC', dismiss);
-    this.input.keyboard?.once('keydown-ENTER', dismiss);
-
-    c.add([dim, panel, icon, title, sub, body, close]);
-    this.loreModal = c;
-  }
-
   private togglePause(): void {
-    if (this.loreModal || this.deathModal || this.victoryModal) return;
+    if (this.deathModal || this.victoryModal) return;
     if (this.pauseModal) {
       this.pauseModal.destroy(true);
       this.pauseModal = null;
@@ -437,7 +490,7 @@ export class UIScene extends Phaser.Scene {
       .text(cx, cy - 95, 'PAUSED', {
         fontFamily: 'Cinzel, serif',
         fontSize: '28px',
-        color: '#7ef3ff',
+        color: '#e5e9e7',
         letterSpacing: 8,
       })
       .setOrigin(0.5);
@@ -463,11 +516,14 @@ export class UIScene extends Phaser.Scene {
 
     c.add([dim, panel, title]);
     mkBtn(cy - 20, 'RESUME', () => this.togglePause());
-    mkBtn(cy + 34, 'RESTART CHECKPOINT', () => {
+    mkBtn(cy + 34, 'RETURN TO SHRINE', () => {
       this.togglePause();
       this.scene.stop(this.activeGameSceneKey);
       const save = SaveSystem.load();
-      this.scene.start(save.scene);
+      save.hp = save.maxHp;
+      save.swordState = 'sword_on_back';
+      SaveSystem.save(save);
+      this.scene.start(save.respawnScene);
     });
     mkBtn(cy + 88, 'MAIN MENU', () => {
       this.pauseModal?.destroy(true);
@@ -481,46 +537,68 @@ export class UIScene extends Phaser.Scene {
     this.pauseModal = c;
   }
 
+  /**
+   * Minimalist Pure-Black Soulslike Death Screen:
+   * Main Title: "YOU ARE FORGOTTEN"
+   * Secondary Message: 1 randomly selected sarcastic message (non-repeating consecutive deaths).
+   */
   private showDeathScreen(onRespawn: () => void): void {
     if (this.deathModal) return;
     const { width, height } = this.scale;
     const cx = width / 2;
     const cy = height / 2;
 
-    const c = this.add.container(0, 0).setDepth(60).setAlpha(0);
-    const dim = this.add.rectangle(cx, cy, width, height, 0x050206, 0.84);
-    const skull = this.add.image(cx, cy - 68, 'icon_skull').setScale(0.85);
-    const title = this.add
-      .text(cx, cy, 'YOU HAVE FALLEN', {
-        fontFamily: 'Cinzel, serif',
-        fontSize: '42px',
-        color: '#d93848',
-        letterSpacing: 10,
-        stroke: '#000000',
-        strokeThickness: 6,
-      })
-      .setOrigin(0.5);
-    const sub = this.add
-      .text(cx, cy + 52, 'THE AZURE FLAME CALLS YOU BACK...', {
-        fontFamily: 'Crimson Text, Georgia, serif',
-        fontSize: '17px',
-        color: '#9db8c7',
-        letterSpacing: 3,
+    // Pick random message avoiding consecutive duplicate
+    let idx = Math.floor(Math.random() * DEATH_MESSAGES.length);
+    if (idx === this.lastDeathMsgIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (DEATH_MESSAGES.length - 1))) % DEATH_MESSAGES.length;
+    }
+    this.lastDeathMsgIdx = idx;
+    const secondary = DEATH_MESSAGES[idx];
+
+    const c = this.add.container(0, 0).setDepth(65).setAlpha(0);
+    const blackBg = this.add.rectangle(cx, cy, width, height, 0x000000, 1).setInteractive();
+
+    const mainTitle = this.add
+      .text(cx, cy - 18, 'YOU ARE FORGOTTEN', {
+        fontFamily: 'Cinzel, Georgia, serif',
+        fontSize: '48px',
+        color: '#d8dcdb',
+        letterSpacing: 12,
       })
       .setOrigin(0.5);
 
-    c.add([dim, skull, title, sub]);
+    const subMsg = this.add
+      .text(cx, cy + 40, secondary, {
+        fontFamily: 'Crimson Text, Georgia, serif',
+        fontSize: '20px',
+        color: '#8f9699',
+        letterSpacing: 1.5,
+      })
+      .setOrigin(0.5);
+
+    c.add([blackBg, mainTitle, subMsg]);
     this.deathModal = c;
 
     this.tweens.add({
       targets: c,
       alpha: 1,
-      duration: 850,
-      hold: 1500,
+      duration: 900,
+      ease: 'Sine.easeInOut',
       onComplete: () => {
-        c.destroy(true);
-        this.deathModal = null;
-        onRespawn();
+        const proceed = () => {
+          if (!this.deathModal) return;
+          this.deathModal.destroy(true);
+          this.deathModal = null;
+          onRespawn();
+        };
+        // Short delay then allow tap/key or auto-respawn
+        this.time.delayedCall(900, () => {
+          if (!this.deathModal) return;
+          blackBg.once('pointerdown', proceed);
+          this.input.keyboard?.once('keydown', proceed);
+        });
+        this.time.delayedCall(2600, proceed);
       },
     });
   }
@@ -534,48 +612,31 @@ export class UIScene extends Phaser.Scene {
     const cy = height / 2;
 
     const c = this.add.container(0, 0).setDepth(70).setAlpha(0);
-    const dim = this.add.rectangle(cx, cy, width, height, 0x03070e, 0.92).setInteractive();
-    const glow = this.add
-      .image(cx, cy - 70, 'glow_cyan')
-      .setScale(3.5)
-      .setAlpha(0.5)
-      .setBlendMode(Phaser.BlendModes.ADD);
+    const dim = this.add.rectangle(cx, cy, width, height, 0x03060a, 0.94).setInteractive();
     const title = this.add
-      .text(cx, cy - 110, 'THE VEIL IS LIFTED', {
+      .text(cx, cy - 80, 'IRON WARDEN FELLED', {
         fontFamily: 'Cinzel, serif',
-        fontSize: '40px',
-        color: '#7ef5ff',
+        fontSize: '42px',
+        color: '#e5d4b0',
         letterSpacing: 9,
-        stroke: '#04070d',
-        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
-    const save = SaveSystem.load();
-    const epilogue = this.add
-      .text(
-        cx,
-        cy + 4,
-        'Sir Malakor, the Spear Warden, kneels at last before the empty throne.\n' +
-          'The pale fog retreats from the Forgotten Village as dawn breaks through the stained glass.\n\n' +
-          `Lore Fragments Recovered: ${save.collectedLore.length} / 4\n` +
-          `Shrines Rekindled: ${save.activatedShrines.length}\n\n` +
-          'THANK YOU FOR PLAYING THE FORGOTTEN',
-        {
-          fontFamily: 'Crimson Text, Georgia, serif',
-          fontSize: '19px',
-          color: '#d4e7f0',
-          align: 'center',
-          lineSpacing: 8,
-        }
-      )
+    const sub = this.add
+      .text(cx, cy + 4, 'THE FORGOTTEN\n\nThank you for playing.', {
+        fontFamily: 'Crimson Text, Georgia, serif',
+        fontSize: '22px',
+        color: '#b4c2c7',
+        align: 'center',
+        lineSpacing: 8,
+      })
       .setOrigin(0.5);
 
     const btn = this.add
-      .text(cx, cy + 150, '[ RETURN TO TITLE ]', {
+      .text(cx, cy + 125, '[ RETURN TO TITLE ]', {
         fontFamily: 'Cinzel, serif',
         fontSize: '18px',
-        color: '#6ff5ff',
+        color: '#e5d4b0',
         letterSpacing: 5,
       })
       .setOrigin(0.5)
@@ -591,13 +652,9 @@ export class UIScene extends Phaser.Scene {
       this.scene.start('MainMenuScene');
     });
 
-    c.add([dim, glow, title, epilogue, btn]);
+    c.add([dim, title, sub, btn]);
     this.victoryModal = c;
 
-    this.tweens.add({
-      targets: c,
-      alpha: 1,
-      duration: 1200,
-    });
+    this.tweens.add({ targets: c, alpha: 1, duration: 1100 });
   }
 }
