@@ -72,11 +72,11 @@ export class ForestScene extends BaseLevelScene {
       },
     });
 
-    // ---- Intentional Enemy Placement (valid platforms only, zero Hollows) ----
-    this.enemies.push(new ForsakenGuard(this, 580, GROUND_Y - 60, 140));
-    this.enemies.push(new ForsakenGuard(this, 1080, GROUND_Y - 60, 140));
+    // ---- Intentional Enemy Placement (elevated platforms per Forest.html — main ground floor kept clear!) ----
+    this.enemies.push(new ForsakenGuard(this, 490, 562 - 60, 65)); // Left lower-mid platform
+    this.enemies.push(new ForsakenGuard(this, 1220, 562 - 60, 65)); // Right lower-mid platform
     this.enemies.push(new ForsakenGuard(this, 855, 442 - 60, 160)); // Central root bridge ambush
-    this.enemies.push(new ForsakenGuard(this, 360, 442 - 60, 75)); // Left perch
+    this.enemies.push(new ForsakenGuard(this, 360, 442 - 60, 70)); // Left high perch
 
     // The Bound — Canopy Ranged Nest (retains turquoise halo/orb projectile)
     this.enemies.push(

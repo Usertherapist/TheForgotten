@@ -155,11 +155,11 @@ export abstract class BaseLevelScene extends Phaser.Scene {
       this.physics.add.collider(enemy, this.oneWayPlatforms);
     }
 
-    // [ادیت دوربین]: +22% zoom & snappy action follow so characters are clearly readable on mobile
+    // Reverted [ادیت دوربین]: crisp 1.0x full-scene view & smooth camera tracking
     this.cameras.main.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.setZoom(1.22);
-    this.cameras.main.startFollow(this.player, true, 0.22, 0.22);
-    this.cameras.main.setFollowOffset(0, 12);
+    this.cameras.main.setZoom(1.0);
+    this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
+    this.cameras.main.setFollowOffset(0, 30);
 
     // Subtle atmospheric dust motes
     this.add

@@ -56,8 +56,8 @@ jobs:
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.0-android
-          name: THE FORGOTTEN — Android APK (v2.1.0 Polish & Dark Audio)
+          tag_name: v2.1.1-android
+          name: THE FORGOTTEN — Android APK (v2.1.1 Camera Revert & Forest Fix)
           body: |
             ## THE FORGOTTEN — v2.0.0 Major Update (Android APK)
             - **3 New Prepared Visual + Geometric Maps:** The Overgrown Wilds (Forest), The Crownless Keep (Castle), The Sunken Forge (Boss Arena)
