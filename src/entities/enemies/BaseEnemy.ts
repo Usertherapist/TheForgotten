@@ -36,7 +36,7 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
 
   public abstract stepAI(dt: number, player: Player): void;
 
-  public takeHit(damage: number, knockbackX: number, heavy = false, attackerX?: number): boolean {
+  public takeHit(damage: number, knockbackX: number, heavy = false): boolean {
     if (this.isDead) return false;
 
     this.hp = Math.max(0, this.hp - damage);
@@ -48,13 +48,13 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
     });
 
     const spark = this.scene.add
-      .image(this.x, this.y - 14, 'hit_spark')
-      .setScale(heavy ? 0.65 : 0.48)
+      .image(this.x, this.y - 10, 'hit_spark')
+      .setScale(heavy ? 0.55 : 0.4)
       .setDepth(26)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.scene.tweens.add({
       targets: spark,
-      scale: heavy ? 1.1 : 0.85,
+      scale: heavy ? 0.95 : 0.72,
       alpha: 0,
       duration: 180,
       onComplete: () => spark.destroy(),
@@ -65,12 +65,8 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
       return true;
     }
 
-    // Ordinary enemies immediately mirror to face the attacker when hit from behind!
+    // Apply brief stun + hit animation ONLY for ordinary enemies (Iron Warden is stun-immune!)
     if (!this.stunImmune) {
-      if (attackerX !== undefined) {
-        this.facing = attackerX >= this.x ? 1 : -1;
-        this.setFlipX(this.facing < 0);
-      }
       this.stunTimer = heavy ? 0.24 : 0.18;
       const body = this.body as Phaser.Physics.Arcade.Body;
       body.setVelocityX(knockbackX * 0.7);
@@ -85,7 +81,6 @@ export abstract class BaseEnemy extends Phaser.Physics.Arcade.Sprite {
 
   protected die(): void {
     this.isDead = true;
-    AudioSystem.playEnemyDeath();
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setVelocity(0, 0);
     body.enable = false;

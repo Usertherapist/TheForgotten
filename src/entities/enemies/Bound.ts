@@ -24,7 +24,7 @@ export class Bound extends BaseEnemy {
     this.baseY = y;
     this.onSpawnOrb = onSpawnOrb;
     this.contactDamage = 14;
-    this.setScale(1.65);
+    this.setScale(1.15);
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);

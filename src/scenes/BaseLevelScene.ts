@@ -155,7 +155,7 @@ export abstract class BaseLevelScene extends Phaser.Scene {
       this.physics.add.collider(enemy, this.oneWayPlatforms);
     }
 
-    // Reverted [ادیت دوربین]: crisp 1.0x full-scene view & smooth camera tracking
+    // Balanced camera: comfortable spatial awareness, smooth tracking, exact map bounds
     this.cameras.main.setBounds(0, 0, worldW, worldH);
     this.cameras.main.setZoom(1.0);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
@@ -207,7 +207,7 @@ export abstract class BaseLevelScene extends Phaser.Scene {
         const eb = enemy.getBounds();
         if (Phaser.Geom.Intersects.RectangleToRectangle(hitbox.rect, eb)) {
           hitbox.hitIds.add(enemy.uid);
-          const killed = enemy.takeHit(hitbox.damage, hitbox.knockbackX, hitbox.heavy, this.player.x);
+          const killed = enemy.takeHit(hitbox.damage, hitbox.knockbackX, hitbox.heavy);
           this.sim.triggerHitStop(hitbox.heavy || killed ? 0.06 : 0.032);
           this.cameras.main.shake(hitbox.heavy ? 100 : 55, hitbox.heavy ? 0.005 : 0.0025);
         }

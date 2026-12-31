@@ -15,9 +15,9 @@ export class ForsakenGuard extends BaseEnemy {
   constructor(scene: Phaser.Scene, x: number, y: number, patrolRange = 95) {
     super(scene, x, y, 'fg_idle', 75, patrolRange);
     this.contactDamage = 14;
-    this.setScale(1.72);
+    this.setScale(1.18);
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(34, 60);
+    body.setSize(34, 58);
     body.setOffset(31, 36);
     body.setCollideWorldBounds(true);
     this.play('fg_idle');
@@ -41,31 +41,18 @@ export class ForsakenGuard extends BaseEnemy {
     if (this.attackTimer > 0) {
       this.attackTimer -= dt;
       body.setVelocityX(body.velocity.x * 0.84);
-      // Only damage player if player is in front of guard's blade
-      if (
-        !this.hasDealtDamage &&
-        this.attackTimer < 0.42 &&
-        this.attackTimer > 0.16 &&
-        dist < 96 &&
-        dy < 72 &&
-        Math.sign(dx) === this.facing
-      ) {
+      if (!this.hasDealtDamage && this.attackTimer < 0.42 && this.attackTimer > 0.16 && dist < 76 && dy < 58) {
         this.hasDealtDamage = true;
         player.takeDamage(18, this.x);
-      }
-      // Immediately mirror toward player once attack completes
-      if (this.attackTimer <= 0 && !player.isDead && dist < 300) {
-        this.facing = dx >= 0 ? 1 : -1;
-        this.setFlipX(this.facing < 0);
       }
       return;
     }
 
-    if (!player.isDead && dist < 290 && dy < 110) {
+    if (!player.isDead && dist < 240 && dy < 95) {
       this.facing = dx >= 0 ? 1 : -1;
       this.setFlipX(this.facing < 0);
 
-      if (dist < 88 && this.attackCooldown <= 0) {
+      if (dist < 68 && this.attackCooldown <= 0) {
         this.attackTimer = 0.72;
         this.attackCooldown = 1.25;
         this.hasDealtDamage = false;

@@ -30,13 +30,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   public swordState: SwordState = 'sword_on_back';
   public isDead = false;
 
-  // Movement & Platforming tuning (boosted for reliable mobile tap jumps across all 3 maps)
-  private readonly moveSpeed = 285;
-  private readonly groundAccel = 2500;
-  private readonly airAccel = 1750;
-  private readonly jumpVel = -860; // Generously clears every 204px tier even on quick mobile taps
-  private readonly slideSpeed = 540;
-  private readonly slideDuration = 0.38; // ~205px slide distance: crosses cleanly underneath scaled Iron Warden
+  // Movement & Platforming tuning (tested against Forest, Castle & Boss Arena geometry)
+  private readonly moveSpeed = 270;
+  private readonly groundAccel = 2400;
+  private readonly airAccel = 1650;
+  private readonly jumpVel = -795; // Measured against Forest (204px), Castle (164px) & Boss Arena (171px) tiers at gravity 1350
+  private readonly slideSpeed = 480;
+  private readonly slideDuration = 0.36; // ~172px slide distance: crosses underneath Iron Warden
 
   // Timers & states
   private coyoteTimer = 0;
@@ -72,14 +72,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    this.setScale(1.78);
+    this.setScale(1.22);
     this.setDepth(20);
     this.setCollideWorldBounds(true);
 
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(32, 64);
+    body.setSize(32, 62);
     body.setOffset(32, 32);
-    body.setMaxVelocity(680, 920);
+    body.setMaxVelocity(640, 860);
 
     this.play(this.stateAnim('idle'));
   }
@@ -145,8 +145,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.afterImageTimer = 0.045;
       }
       if (this.slideTimer <= 0) {
-        // Restore normal standing collision height (bottom = 32 + 64 = 96, exact boots!)
-        body.setSize(32, 64);
+        // Restore normal standing collision height
+        body.setSize(32, 62);
         body.setOffset(32, 32);
         body.setVelocityX(this.facing * this.moveSpeed * 0.5);
       }
@@ -170,9 +170,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.attackTimer = 0;
       this.activeHitbox = null;
 
-      // Lower hitbox during slide so Garshasp slips cleanly under Iron Warden (bottom = 64 + 32 = 96)
+      // Lower hitbox during slide so Garshasp slips cleanly under Iron Warden
       body.setSize(36, 32);
-      body.setOffset(30, 64);
+      body.setOffset(30, 62);
       this.play(this.stateAnim('slide'), true);
       AudioSystem.playDash();
       this.spawnDust(this.x, this.y + 42);
@@ -196,9 +196,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.attackTimer > 0) {
       this.attackTimer -= dt;
       if (this.activeHitbox) {
-        const reach = 102;
-        const hx = this.facing > 0 ? this.x + 12 : this.x - 12 - reach;
-        this.activeHitbox.rect.setTo(hx, this.y - 48, reach, 96);
+        const reach = 74;
+        const hx = this.facing > 0 ? this.x + 8 : this.x - 8 - reach;
+        this.activeHitbox.rect.setTo(hx, this.y - 36, reach, 72);
       }
       if (this.attackTimer <= 0.1) {
         this.activeHitbox = null;
@@ -240,9 +240,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.spawnDust(this.x, this.y + 44);
     }
 
-    // Gentle variable jump cut so quick mobile taps still reach upper platforms effortlessly
-    if (!input.jumpHeld && body.velocity.y < -440) {
-      body.setVelocityY(body.velocity.y * 0.86);
+    if (!input.jumpHeld && body.velocity.y < -220) {
+      body.setVelocityY(body.velocity.y * 0.65);
     }
 
     if (onFloor && !this.wasOnFloor && body.velocity.y >= 0) {
@@ -303,11 +302,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.play(animKey, true);
     AudioSystem.playSword(attackNum);
 
-    const reach = 102;
+    const reach = 74;
     const damage = attackNum === 1 ? 22 : 26;
-    const hx = this.facing > 0 ? this.x + 12 : this.x - 12 - reach;
+    const hx = this.facing > 0 ? this.x + 8 : this.x - 8 - reach;
     this.activeHitbox = {
-      rect: new Phaser.Geom.Rectangle(hx, this.y - 48, reach, 96),
+      rect: new Phaser.Geom.Rectangle(hx, this.y - 36, reach, 72),
       damage,
       knockbackX: this.facing * (attackNum === 2 ? 210 : 155),
       heavy: attackNum === 2,
@@ -363,18 +362,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dir = this.x >= fromX ? 1 : -1;
     const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(32, 64);
+    body.setSize(32, 62);
     body.setOffset(32, 32);
     body.setVelocity(dir * 190, -180);
-
-    if (this.hp <= 0) {
-      this.hp = 0;
-      this.isDead = true;
-      AudioSystem.playPlayerDeath();
-      this.scene.cameras.main.shake(200, 0.008);
-      this.play(this.stateAnim('death'), true);
-      return true;
-    }
 
     AudioSystem.playPlayerHurt();
     this.scene.cameras.main.shake(120, 0.006);
@@ -382,6 +372,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.scene.time.delayedCall(80, () => {
       if (this.active) this.clearTint();
     });
+
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.isDead = true;
+      this.play(this.stateAnim('death'), true);
+      return true;
+    }
 
     this.play(this.stateAnim('hit'), true);
     return false;

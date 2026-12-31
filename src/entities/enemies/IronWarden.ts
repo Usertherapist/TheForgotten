@@ -33,12 +33,12 @@ export class IronWarden extends BaseEnemy {
     this.contactDamage = 0; // Contact handled carefully so Garshasp can slide underneath!
     this.facing = -1; // Faces left toward entering player
     this.setFlipX(true);
-    this.setScale(3.15);
+    this.setScale(2.35);
     this.setDepth(21);
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setSize(40, 74);
-    body.setOffset(28, 22);
+    body.setOffset(28, 20);
     body.setCollideWorldBounds(true);
 
     this.play('warden_idle');
@@ -97,7 +97,7 @@ export class IronWarden extends BaseEnemy {
         body.setVelocityX(this.facing * 112);
         this.playIfNot('warden_walk');
 
-        if (dist < 180 || this.stateTimer <= 0) {
+        if (dist < 145 || this.stateTimer <= 0) {
           this.attackCounter++;
           if (this.attackCounter % 2 === 1) {
             this.startPunch();
@@ -115,9 +115,9 @@ export class IronWarden extends BaseEnemy {
           this.stateTimer < 0.58 &&
           this.stateTimer > 0.26 &&
           !player.isSliding &&
-          dist < 190 &&
+          dist < 155 &&
           Math.sign(dx) === this.facing &&
-          dy < 135
+          dy < 110
         ) {
           this.hasDealtDamage = true;
           player.takeDamage(30, this.x);
@@ -138,9 +138,9 @@ export class IronWarden extends BaseEnemy {
           this.stateTimer < 0.36 &&
           this.stateTimer > 0.14 &&
           !player.isSliding &&
-          dist < 168 &&
+          dist < 135 &&
           Math.sign(dx) === this.facing &&
-          dy < 115
+          dy < 90
         ) {
           this.hasDealtDamage = true;
           player.takeDamage(24, this.x);
