@@ -74,10 +74,14 @@ def remove_white_bg_flood(img: Image.Image, thresh: int = 235) -> Image.Image:
 
 
 def pack_frames_horizontal(frames: list[Image.Image], cell_w: int, cell_h: int) -> Image.Image:
-    """Pack a list of RGBA frames into a single horizontal strip, bottom-center aligned."""
+    """Pack a list of RGBA frames into a single horizontal strip, trimmed & bottom-center aligned (0px foot gap)."""
     sheet = Image.new("RGBA", (cell_w * len(frames), cell_h), (0, 0, 0, 0))
     for idx, f in enumerate(frames):
         im = f.convert("RGBA")
+        # Trim transparent borders so feet sit flush on y = cell_h (zero floating gap!)
+        bbox = im.getbbox()
+        if bbox:
+            im = im.crop(bbox)
         # If larger than cell, fit proportionally preserving crisp pixels
         if im.width > cell_w or im.height > cell_h:
             scale = min(cell_w / im.width, cell_h / im.height)

@@ -15,10 +15,10 @@ export class GoldenKnight extends BaseEnemy {
   constructor(scene: Phaser.Scene, x: number, y: number, patrolRange = 110) {
     super(scene, x, y, 'gk_idle', 135, patrolRange);
     this.contactDamage = 18;
-    this.setScale(1.3);
+    this.setScale(1.88);
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setSize(36, 62);
-    body.setOffset(30, 32);
+    body.setOffset(30, 34);
     body.setCollideWorldBounds(true);
     this.play('gk_idle');
   }
@@ -41,18 +41,29 @@ export class GoldenKnight extends BaseEnemy {
     if (this.attackTimer > 0) {
       this.attackTimer -= dt;
       body.setVelocityX(body.velocity.x * 0.86);
-      if (!this.hasDealtDamage && this.attackTimer < 0.34 && this.attackTimer > 0.12 && dist < 90 && dy < 66) {
+      if (
+        !this.hasDealtDamage &&
+        this.attackTimer < 0.34 &&
+        this.attackTimer > 0.12 &&
+        dist < 112 &&
+        dy < 82 &&
+        Math.sign(dx) === this.facing
+      ) {
         this.hasDealtDamage = true;
         player.takeDamage(26, this.x);
+      }
+      if (this.attackTimer <= 0 && !player.isDead && dist < 340) {
+        this.facing = dx >= 0 ? 1 : -1;
+        this.setFlipX(this.facing < 0);
       }
       return;
     }
 
-    if (!player.isDead && dist < 290 && dy < 105) {
+    if (!player.isDead && dist < 340 && dy < 120) {
       this.facing = dx >= 0 ? 1 : -1;
       this.setFlipX(this.facing < 0);
 
-      if (dist < 82 && this.attackCooldown <= 0) {
+      if (dist < 104 && this.attackCooldown <= 0) {
         this.attackTimer = 0.58;
         this.attackCooldown = 1.1;
         this.hasDealtDamage = false;
